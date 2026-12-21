@@ -3,19 +3,12 @@ const MAX_MOVES = 99;
 const MAX_NAME = 24;
 const ICONS = {
   rock: "🪨", paper: "📄", scissors: "✂️", fire: "🔥", water: "💧", earth: "🌍", air: "💨", lightning: "⚡",
-  ice: "🧊", storm: "⛈️", lava: "🌋", volcano: "🌋", shadow: "🌑", light: "💡", dragon: "🐉", phoenix: "🐦‍🔥",
-  kraken: "🐙", unicorn: "🦄", golem: "🗿", sphinx: "🦁", robot: "🤖", cyborg: "🦾", borg: "🤖", ninja: "🥷",
-  pirate: "🏴‍☠️", wizard: "🧙", knight: "🛡️", viking: "🪓", tiger: "🐅", wolf: "🐺", cobra: "🐍", falcon: "🦅",
-  eagle: "🦅", shark: "🦈", bear: "🐻", scorpion: "🦂", panther: "🐆", tornado: "🌪️", tsunami: "🌊", glacier: "🏔️",
-  avalanche: "🏔️", desert: "🏜️", jungle: "🌴", sword: "🗡️", dagger: "🗡️", shield: "🛡️", hammer: "🔨", arrow: "🏹",
-  axe: "🪓", diamond: "💎", crystal: "🔮", gold: "🥇", comet: "☄️", meteor: "☄️", eclipse: "🌘", nova: "🌟",
-  supernova: "💥", nebula: "🌌", saturn: "🪐", jupiter: "🪐", mars: "🔴", pluto: "🪐", thor: "⚡", zeus: "⚡",
-  poseidon: "🔱", hades: "💀", anubis: "🐺", ra: "☀️", apollo: "☀️", artemis: "🏹", odin: "👁️", loki: "🐍",
-  osiris: "🌾", isis: "🪽", horus: "🦅", thoth: "📜", bastet: "🐈‍⬛", sekhmet: "🦁", athena: "🦉", ares: "⚔️",
-  hermes: "🪽", freya: "🌸", tyr: "⚖️", heimdall: "📯", fenrir: "🐺", minotaur: "🐂", hydra: "🐍", griffin: "🦅",
-  pegasus: "🐎", cerberus: "🐕", leviathan: "🐋", banshee: "👻", basilisk: "🐍", chimera: "🦁", wyvern: "🐉",
-  samurai: "⚔️", spear: "🔱", emerald: "💚", ruby: "♦️", obsidian: "🖤", iron: "⚙️", quasar: "✨", pulsar: "💫",
-  titan: "🌕", venus: "♀️", mercury: "☿️", neptune: "🔵", europa: "🌑"
+  ice: "🧊", storm: "⛈️", lava: "🌋", volcano: "🌋", shadow: "🌑", light: "💡", dragon: "🐉", kraken: "🐙",
+  unicorn: "🦄", golem: "🗿", robot: "🤖", borg: "🤖", cyborg: "🦾", ninja: "🥷", wizard: "🧙", knight: "🛡️",
+  viking: "🪓", tiger: "🐅", wolf: "🐺", cobra: "🐍", eagle: "🦅", falcon: "🦅", shark: "🦈", bear: "🐻",
+  scorpion: "🦂", tornado: "🌪️", tsunami: "🌊", sword: "🗡️", shield: "🛡️", hammer: "🔨", arrow: "🏹",
+  diamond: "💎", crystal: "🔮", gold: "🥇", comet: "☄️", meteor: "☄️", nova: "🌟", nebula: "🌌",
+  saturn: "🪐", jupiter: "🪐", zeus: "⚡", thor: "⚡", poseidon: "🔱", hades: "💀", ra: "☀️", apollo: "☀️"
 };
 
 let moves = [...DEFAULT_MOVES];
@@ -25,7 +18,6 @@ let reveal = null;
 
 const $ = id => document.getElementById(id);
 const settingsModal = new bootstrap.Modal($("settingsModal"));
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function outcome(i, j, n) {
   const d = (j - i + n) % n;
@@ -40,13 +32,10 @@ function el(tag, cls, text) {
   return e;
 }
 
-const color = (i, n) => `hsl(${Math.round(i * 360 / n + 15)}, 70%, 52%)`;
 const icon = name => ICONS[name.trim().toLowerCase()] ?? (name.trim()[0] ?? "?").toUpperCase();
 
-function card(target, name, i, n) {
-  target.style.setProperty("--c", color(i, n));
-  target.replaceChildren(el("div", "icon", icon(name)), el("div", "name", name));
-  return target;
+function moveFace(name) {
+  return [el("div", "move-icon", icon(name)), el("div", "fw-semibold text-break", name)];
 }
 
 function showError(msg) {
@@ -61,23 +50,15 @@ async function api(url, body) {
   return data;
 }
 
-function idleSlots() {
-  $("youSlot").className = "slot empty";
-  $("youSlot").replaceChildren(el("div", "placeholder", "?"));
-  $("cpuSlot").className = "slot sealed";
-  $("cpuSlot").replaceChildren(el("i", "bi bi-lock-fill"), el("div", "sealed-text", "Move sealed"));
-}
-
 async function newRound() {
   showError("");
   round = reveal = null;
-  idleSlots();
-  $("vs").classList.remove("d-none");
+  $("youSlot").replaceChildren(el("div", "move-icon text-muted", "?"), el("div", "text-muted", "Pick a move"));
+  $("cpuSlot").replaceChildren(el("div", "move-icon text-muted", "?"), el("div", "text-muted", "Hidden"));
   $("result").classList.add("d-none");
-  $("proof").classList.add("d-none");
-  $("deckPanel").classList.remove("d-none");
+  $("pick").classList.remove("d-none");
   $("hmac").textContent = "…";
-  $("movePill").textContent = `${moves.length} moves`;
+  $("moveCount").textContent = `${moves.length} moves`;
   renderDeck(true);
   renderTable($("rulesTable"), moves);
   try {
@@ -90,11 +71,10 @@ async function newRound() {
 }
 
 function renderDeck(disabled) {
-  const n = moves.length;
   $("deck").replaceChildren(...moves.map((name, i) => {
-    const b = card(el("button", "move"), name, i, n);
+    const b = el("button", "btn btn-outline-primary move-btn");
+    b.append(...moveFace(name));
     b.disabled = disabled;
-    b.title = "Beats: " + moves.filter((_, j) => outcome(i, j, n) === "win").join(", ");
     b.onclick = () => play(i);
     return b;
   }));
@@ -102,42 +82,33 @@ function renderDeck(disabled) {
 
 async function play(i) {
   if (!round) return;
-  const n = moves.length;
-  [...$("deck").children].forEach((b, j) => { b.disabled = true; b.classList.toggle("picked", j === i); });
-  $("youSlot").className = "slot pop";
-  card($("youSlot"), moves[i], i, n);
-  $("cpuSlot").classList.add("thinking");
-
+  renderDeck(true);
   try {
-    [reveal] = await Promise.all([api(`/api/rounds/${round.id}/play`, { move: i }), sleep(900)]);
+    reveal = await api(`/api/rounds/${round.id}/play`, { move: i });
   } catch (e) {
     await newRound();
     showError(e.message);
     return;
   }
 
-  $("cpuSlot").className = "slot flip";
-  card($("cpuSlot"), reveal.computerMove, reveal.computerIndex, n);
-  $("youSlot").classList.add(reveal.outcome);
-  $("cpuSlot").classList.add({ win: "lose", lose: "win", draw: "draw" }[reveal.outcome]);
-
-  $("banner").className = `banner ${reveal.outcome}`;
-  $("banner").textContent = { win: "Victory!", lose: "Defeat", draw: "Draw" }[reveal.outcome];
+  $("youSlot").replaceChildren(...moveFace(moves[i]));
+  $("cpuSlot").replaceChildren(...moveFace(reveal.computerMove));
+  $("banner").className = "alert d-flex flex-wrap align-items-center justify-content-between gap-2 " +
+    { win: "alert-success", lose: "alert-danger", draw: "alert-warning" }[reveal.outcome];
+  $("outcome").textContent = { win: "Victory!", lose: "Defeat.", draw: "Draw." }[reveal.outcome];
   $("explain").textContent = {
-    win: `${moves[i]} beats ${reveal.computerMove}`,
-    lose: `${reveal.computerMove} beats ${moves[i]}`,
-    draw: "Same move on both sides"
+    win: `${moves[i]} beats ${reveal.computerMove}.`,
+    lose: `${reveal.computerMove} beats ${moves[i]}.`,
+    draw: "Same move."
   }[reveal.outcome];
-  $("vs").classList.add("d-none");
-  $("result").classList.remove("d-none");
 
   $("keyOut").textContent = reveal.key;
   $("moveOut").textContent = reveal.computerMove;
   $("hmacOut").textContent = round.hmac;
   $("verifyResult").replaceChildren();
   $("cliHint").textContent = `printf '%s' '${reveal.computerMove.replace(/'/g, "'\\''")}' | openssl dgst -sha256 -mac HMAC -macopt hexkey:${reveal.key}`;
-  $("deckPanel").classList.add("d-none");
-  $("proof").classList.remove("d-none");
+  $("pick").classList.add("d-none");
+  $("result").classList.remove("d-none");
 }
 
 async function hmacHex(keyHex, message) {
@@ -152,13 +123,10 @@ $("verifyBtn").onclick = async () => {
   try {
     const computed = await hmacHex(reveal.key, reveal.computerMove);
     const ok = computed === round.hmac;
-    out.className = ok ? "verify ok" : "verify bad";
-    out.replaceChildren(
-      el("i", ok ? "bi bi-check-circle-fill" : "bi bi-x-circle-fill"),
-      ok ? " Match! Your browser got the same HMAC: " : " Mismatch! Your browser got: ",
-      el("code", "", computed));
+    out.className = `text-break fw-semibold ${ok ? "text-success" : "text-danger"}`;
+    out.replaceChildren(ok ? "Match. Computed in your browser: " : "Mismatch. Computed in your browser: ", el("code", "", computed));
   } catch {
-    out.className = "verify bad";
+    out.className = "text-danger";
     out.textContent = "This browser can't compute HMAC here (WebCrypto needs HTTPS or localhost).";
   }
 };
@@ -168,17 +136,17 @@ $("nextBtn").onclick = newRound;
 function renderTable(box, list) {
   const n = list.length;
   const valid = n >= 3 && n % 2 === 1;
-  const t = el("table", "table table-sm table-bordered rules mb-0");
+  const t = el("table", "table table-sm table-bordered text-center rules mb-0");
   const head = t.createTHead().insertRow();
-  head.appendChild(el("th", "", "You ↓ / PC →"));
-  list.forEach((m, j) => head.appendChild(el("th", "", m)).style.setProperty("--c", color(j, n)));
+  head.appendChild(el("th", "", "You \\ PC"));
+  list.forEach(m => head.appendChild(el("th", "", m)));
   const body = t.createTBody();
   list.forEach((m, i) => {
     const r = body.insertRow();
-    r.appendChild(el("th", "", m)).style.setProperty("--c", color(i, n));
+    r.appendChild(el("th", "", m));
     list.forEach((_, j) => {
       const o = valid ? outcome(i, j, n) : "";
-      r.appendChild(el("td", o, { win: "Win", lose: "Lose", draw: "—" }[o] ?? "?"));
+      r.appendChild(el("td", { win: "text-success", lose: "text-danger", draw: "text-muted" }[o] ?? "", { win: "Win", lose: "Lose", draw: "—" }[o] ?? "?"));
     });
   });
   box.replaceChildren(t);
@@ -200,7 +168,7 @@ function validate(list) {
 
 function renderDraft() {
   $("editList").replaceChildren(...draft.map((name, i) => {
-    const li = el("li", "edit-item");
+    const li = el("li", "list-group-item d-flex align-items-center gap-2");
     const input = el("input", "form-control form-control-sm");
     input.value = name;
     input.maxLength = MAX_NAME;
@@ -209,7 +177,7 @@ function renderDraft() {
     del.title = "Remove";
     del.appendChild(el("i", "bi bi-trash"));
     del.onclick = () => { draft.splice(i, 1); renderDraft(); };
-    li.append(el("i", "bi bi-grip-vertical handle"), el("span", "dot"), el("span", "idx", i + 1), input, del);
+    li.append(el("i", "bi bi-grip-vertical handle"), el("span", "text-muted idx", i + 1), input, del);
     return li;
   }));
   refreshDraft();
@@ -219,11 +187,9 @@ function refreshDraft() {
   const list = draft.map(m => m.trim());
   const n = list.length;
   const err = validate(list);
-  [...$("editList").children].forEach((li, i) => li.style.setProperty("--c", color(i, n)));
-  const count = $("count");
   const odd = n >= 3 && n % 2 === 1;
-  count.className = `ms-auto count ${odd ? "ok" : "bad"}`;
-  count.textContent = `${n} moves · ${odd ? "odd ✓" : n < 3 ? "need at least 3" : "even ✗"}`;
+  $("count").className = `badge ms-auto ${odd ? "text-bg-success" : "text-bg-danger"}`;
+  $("count").textContent = `${n} moves${odd ? "" : n < 3 ? ", need at least 3" : ", must be odd"}`;
   $("settingsError").textContent = err ?? "";
   $("settingsError").classList.toggle("d-none", !err);
   $("saveSettings").disabled = !!err;

@@ -1,4 +1,4 @@
-# RPS Arena
+# Rock Paper Scissors+
 
 Itransition iLearning, task 4. A one-player rock-paper-scissors game for the web (ASP.NET Core, .NET 10) with any odd number of moves. The computer proves it played fair with an HMAC.
 
@@ -48,8 +48,8 @@ tests/Task4.Tests/    xUnit: rules for 3/5/7 moves, RFC 4231 vectors, names, API
 ## Run locally
 
 ```
-docker build -t rps-arena .
-docker run --rm -p 8080:8080 rps-arena
+docker build -t rps-plus .
+docker run --rm -p 8080:8080 rps-plus
 ```
 
 Open http://localhost:8080. The app listens on `PORT` (8080 by default).
