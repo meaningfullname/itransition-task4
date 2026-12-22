@@ -104,6 +104,6 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
     public async Task Serves_the_game_page()
     {
         var html = await client.GetStringAsync("/");
-        Assert.Contains("Rock Paper Scissors+", html);
+        Assert.Contains("Sealed Fate", html);
     }
 }

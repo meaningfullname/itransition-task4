@@ -1,4 +1,4 @@
-# Rock Paper Scissors+
+# Sealed Fate
 
 Itransition iLearning, task 4. A one-player rock-paper-scissors game for the web (ASP.NET Core, .NET 10) with any odd number of moves. The computer proves it played fair with an HMAC.
 
@@ -9,7 +9,7 @@ Itransition iLearning, task 4. A one-player rock-paper-scissors game for the web
 3. Pick your move. The computer's move, the result and the secret key are revealed.
 4. Press **Verify**: your browser recomputes the HMAC and compares it with the one shown before your move.
 
-In **Settings** you can add, remove and rename moves and drag them to change the order. New moves get random names like Osiris, Kraken or Nova. The number of moves must be odd and at least 3, otherwise the settings can't be saved.
+In **Settings** you can add, remove and rename moves and drag them to change the order. New moves are named after random zodiac signs, then constellations and stars. The number of moves must be odd and at least 3, otherwise the settings can't be saved.
 
 ## Rules
 
@@ -48,8 +48,8 @@ tests/Task4.Tests/    xUnit: rules for 3/5/7 moves, RFC 4231 vectors, names, API
 ## Run locally
 
 ```
-docker build -t rps-plus .
-docker run --rm -p 8080:8080 rps-plus
+docker build -t sealed-fate .
+docker run --rm -p 8080:8080 sealed-fate
 ```
 
 Open http://localhost:8080. The app listens on `PORT` (8080 by default).

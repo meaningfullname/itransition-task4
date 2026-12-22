@@ -2,13 +2,12 @@ const DEFAULT_MOVES = ["Rock", "Paper", "Scissors"];
 const MAX_MOVES = 99;
 const MAX_NAME = 24;
 const ICONS = {
-  rock: "🪨", paper: "📄", scissors: "✂️", fire: "🔥", water: "💧", earth: "🌍", air: "💨", lightning: "⚡",
-  ice: "🧊", storm: "⛈️", lava: "🌋", volcano: "🌋", shadow: "🌑", light: "💡", dragon: "🐉", kraken: "🐙",
-  unicorn: "🦄", golem: "🗿", robot: "🤖", borg: "🤖", cyborg: "🦾", ninja: "🥷", wizard: "🧙", knight: "🛡️",
-  viking: "🪓", tiger: "🐅", wolf: "🐺", cobra: "🐍", eagle: "🦅", falcon: "🦅", shark: "🦈", bear: "🐻",
-  scorpion: "🦂", tornado: "🌪️", tsunami: "🌊", sword: "🗡️", shield: "🛡️", hammer: "🔨", arrow: "🏹",
-  diamond: "💎", crystal: "🔮", gold: "🥇", comet: "☄️", meteor: "☄️", nova: "🌟", nebula: "🌌",
-  saturn: "🪐", jupiter: "🪐", zeus: "⚡", thor: "⚡", poseidon: "🔱", hades: "💀", ra: "☀️", apollo: "☀️"
+  rock: "🪨", paper: "📄", scissors: "✂️",
+  aries: "♈", taurus: "♉", gemini: "♊", cancer: "♋", leo: "♌", virgo: "♍",
+  libra: "♎", scorpio: "♏", sagittarius: "♐", capricorn: "♑", aquarius: "♒", pisces: "♓",
+  andromeda: "🌌", aquila: "🦅", cetus: "🐋", columba: "🕊️", cygnus: "🦢", delphinus: "🐬", dorado: "🐟",
+  draco: "🐉", hydra: "🐍", lacerta: "🦎", lepus: "🐇", monoceros: "🦄", pavo: "🦚", pegasus: "🐎",
+  phoenix: "🔥", sagitta: "🏹", scutum: "🛡️", "ursa major": "🐻", "ursa minor": "🧸", vulpecula: "🦊"
 };
 
 let moves = [...DEFAULT_MOVES];
@@ -75,6 +74,7 @@ async function newRound(notice = "") {
   $("hmac").textContent = "…";
   $("moveCount").textContent = `${moves.length} moves`;
   renderHand(true);
+  $("rulesText").textContent = rulesText(moves.length);
   renderTable($("rulesTable"), moves);
   try {
     const started = await api("/api/rounds", { moves });
@@ -82,13 +82,19 @@ async function newRound(notice = "") {
     round = started;
     $("hmac").textContent = round.hmac;
     $("outcome").textContent = "Pick a card";
-    $("explain").textContent = "The computer's card is face down.";
+    $("explain").textContent = "The computer's card is sealed.";
     renderHand(false);
   } catch (e) {
     if (no !== roundNo) return;
     $("outcome").textContent = "";
     showError(`Couldn't start a round. ${e.message}`, true);
   }
+}
+
+function rulesText(n) {
+  const half = (n - 1) / 2;
+  const cards = half === 1 ? "card" : `${half} cards`;
+  return `The cards go in a circle. Each one beats the ${cards} before it and loses to the ${cards} after it.`;
 }
 
 function renderHand(disabled) {

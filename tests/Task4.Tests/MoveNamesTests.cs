@@ -11,6 +11,18 @@ public class MoveNamesTests
     }
 
     [Fact]
+    public void Zodiac_signs_come_first()
+    {
+        var moves = new List<string> { "Rock", "Paper", "Scissors" };
+        for (var i = 0; i < 12; i++)
+            moves.Add(MoveNames.Next(moves));
+
+        Assert.Equal(MoveNames.Zodiac.Order(), moves.Skip(3).Order());
+        Assert.Contains(MoveNames.Next(moves), MoveNames.Stars);
+        Assert.Null(Rules.Validate(moves));
+    }
+
+    [Fact]
     public void Next_name_is_not_already_taken()
     {
         var moves = new List<string> { "Rock", "Paper", "Scissors" };
@@ -26,8 +38,8 @@ public class MoveNamesTests
     [Fact]
     public void Next_name_ignores_case_of_taken_names()
     {
-        var taken = MoveNames.Pool.Where(n => n != "Osiris").Select(n => n.ToUpperInvariant());
-        Assert.Equal("Osiris", MoveNames.Next(taken));
+        var taken = MoveNames.Pool.Where(n => n != "Orion").Select(n => n.ToUpperInvariant());
+        Assert.Equal("Orion", MoveNames.Next(taken));
     }
 
     [Fact]

@@ -2,31 +2,39 @@ namespace Task4;
 
 public static class MoveNames
 {
-    public static readonly string[] Pool =
+    public static readonly string[] Zodiac =
     [
-        "Osiris", "Anubis", "Ra", "Isis", "Horus", "Thoth", "Bastet", "Sekhmet",
-        "Zeus", "Athena", "Apollo", "Ares", "Hermes", "Poseidon", "Hades", "Artemis",
-        "Odin", "Thor", "Loki", "Freya", "Tyr", "Heimdall", "Fenrir",
-        "Fire", "Water", "Earth", "Air", "Lightning", "Ice", "Storm", "Lava", "Shadow", "Light",
-        "Dragon", "Phoenix", "Griffin", "Kraken", "Hydra", "Basilisk", "Minotaur", "Chimera",
-        "Unicorn", "Golem", "Wyvern", "Sphinx", "Cerberus", "Leviathan", "Pegasus", "Banshee",
-        "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Neptune", "Pluto", "Titan", "Europa",
-        "Comet", "Nebula", "Quasar", "Pulsar", "Eclipse", "Meteor", "Nova", "Supernova",
-        "Borg", "Cyborg", "Robot", "Ninja", "Samurai", "Pirate", "Wizard", "Knight", "Viking",
-        "Tiger", "Wolf", "Cobra", "Falcon", "Shark", "Bear", "Scorpion", "Eagle", "Panther",
-        "Volcano", "Tornado", "Tsunami", "Avalanche", "Glacier", "Desert", "Jungle",
-        "Sword", "Shield", "Hammer", "Arrow", "Spear", "Axe", "Dagger",
-        "Diamond", "Emerald", "Ruby", "Obsidian", "Crystal", "Iron", "Gold"
+        "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
+        "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"
     ];
+
+    public static readonly string[] Stars =
+    [
+        "Andromeda", "Aquila", "Auriga", "Bootes", "Carina", "Cassiopeia", "Centaurus", "Cepheus", "Cetus",
+        "Columba", "Corvus", "Crux", "Cygnus", "Delphinus", "Dorado", "Draco", "Eridanus", "Fornax", "Grus",
+        "Hercules", "Hydra", "Lacerta", "Lepus", "Lynx", "Lyra", "Monoceros", "Ophiuchus", "Orion", "Pavo",
+        "Pegasus", "Perseus", "Phoenix", "Puppis", "Sagitta", "Scutum", "Serpens", "Tucana", "Ursa Major",
+        "Ursa Minor", "Vela", "Volans", "Vulpecula",
+        "Sirius", "Vega", "Rigel", "Betelgeuse", "Altair", "Antares", "Arcturus", "Aldebaran", "Polaris",
+        "Spica", "Deneb", "Regulus", "Capella", "Procyon", "Canopus", "Bellatrix", "Mira", "Castor", "Pollux",
+        "Algol", "Achernar", "Fomalhaut", "Mizar", "Alcor", "Alnitak", "Alnilam", "Mintaka", "Saiph",
+        "Electra", "Maia", "Merope", "Atlas", "Alcyone", "Thuban", "Kochab", "Alphard", "Alpheratz", "Mirach",
+        "Almach", "Rasalhague", "Denebola", "Izar", "Albireo", "Shaula", "Adhara"
+    ];
+
+    public static readonly string[] Pool = [.. Zodiac, .. Stars];
 
     public static string Next(IEnumerable<string> taken)
     {
         var used = new HashSet<string>(taken.Select(t => t.Trim()), StringComparer.OrdinalIgnoreCase);
-        for (var round = 1; ; round++)
-        {
-            var free = Pool.Select(n => round == 1 ? n : $"{n} {round}").Where(n => !used.Contains(n)).ToArray();
-            if (free.Length > 0)
-                return free[Random.Shared.Next(free.Length)];
-        }
+        string[] Free(IEnumerable<string> names) => names.Where(n => !used.Contains(n)).ToArray();
+
+        var free = Free(Zodiac);
+        if (free.Length == 0)
+            free = Free(Stars);
+        for (var i = 2; free.Length == 0; i++)
+            free = Free(Pool.Select(n => $"{n} {i}"));
+
+        return free[Random.Shared.Next(free.Length)];
     }
 }
