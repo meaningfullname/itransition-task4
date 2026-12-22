@@ -26,10 +26,13 @@ app.MapPost("/api/rounds", (MovesRequest req, IMemoryCache cache) =>
 
 app.MapPost("/api/rounds/{id}/play", (string id, PlayRequest req, IMemoryCache cache) =>
 {
+    var gone = Results.NotFound(new { error = "That round is over. Here is a new one." });
     if (!cache.TryGetValue(id, out Round? round) || round is null)
-        return Results.NotFound(new { error = "This round has expired. Start a new one." });
+        return gone;
     if (req.Move < 0 || req.Move >= round.Moves.Length)
         return Results.BadRequest(new { error = "Unknown move." });
+    if (Interlocked.Exchange(ref round.Played, 1) == 1)
+        return gone;
 
     cache.Remove(id);
     return Results.Ok(new
@@ -42,14 +45,23 @@ app.MapPost("/api/rounds/{id}/play", (string id, PlayRequest req, IMemoryCache c
 });
 
 app.MapPost("/api/names/next", (MovesRequest req) =>
-    req.Moves is { Count: > Rules.MaxMoves }
-        ? Results.BadRequest(new { error = $"No more than {Rules.MaxMoves} moves, please." })
-        : Results.Ok(new { name = MoveNames.Next(req.Moves ?? []) }));
+{
+    var taken = req.Moves ?? [];
+    if (taken.Count > Rules.MaxMoves)
+        return Results.BadRequest(new { error = $"No more than {Rules.MaxMoves} moves, please." });
+    if (taken.Any(name => name is null))
+        return Results.BadRequest(new { error = "Move names can't be null." });
+
+    return Results.Ok(new { name = MoveNames.Next(taken) });
+});
 
 app.Run();
 
 record MovesRequest(List<string>? Moves);
 record PlayRequest(int Move);
-record Round(string[] Moves, int Computer, byte[] Key);
+record Round(string[] Moves, int Computer, byte[] Key)
+{
+    public int Played;
+}
 
 public partial class Program;

@@ -15,6 +15,7 @@ let moves = [...DEFAULT_MOVES];
 let draft = [];
 let round = null;
 let reveal = null;
+let roundNo = 0;
 
 const $ = id => document.getElementById(id);
 const settingsModal = new bootstrap.Modal($("settingsModal"));
@@ -32,48 +33,69 @@ function el(tag, cls, text) {
   return e;
 }
 
-const icon = name => ICONS[name.trim().toLowerCase()] ?? (name.trim()[0] ?? "?").toUpperCase();
+const graphemes = new Intl.Segmenter();
 
-function moveFace(name) {
-  return [el("div", "move-icon", icon(name)), el("div", "fw-semibold text-break", name)];
+function icon(name) {
+  const first = [...graphemes.segment(name.trim())][0]?.segment ?? "?";
+  return ICONS[name.trim().toLowerCase()] ?? first.toUpperCase();
 }
 
-function showError(msg) {
-  $("error").textContent = msg;
+function fillCard(card, i) {
+  card.replaceChildren(
+    el("span", "card-no", i + 1),
+    el("span", "card-icon", icon(moves[i])),
+    el("span", "card-name", moves[i]));
+}
+
+function showError(msg, canRetry = false) {
+  $("errorText").textContent = msg;
   $("error").classList.toggle("d-none", !msg);
+  $("retryBtn").classList.toggle("d-none", !canRetry);
 }
 
 async function api(url, body) {
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .catch(() => { throw new Error("The server isn't responding."); });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status}).`), { status: res.status });
   return data;
 }
 
-async function newRound() {
-  showError("");
+async function newRound(notice = "") {
+  const no = ++roundNo;
+  showError(notice);
   round = reveal = null;
-  $("youSlot").replaceChildren(el("div", "move-icon text-muted", "?"), el("div", "text-muted", "Pick a move"));
-  $("cpuSlot").replaceChildren(el("div", "move-icon text-muted", "?"), el("div", "text-muted", "Hidden"));
-  $("result").classList.add("d-none");
-  $("pick").classList.remove("d-none");
+  $("table").className = "";
+  $("youCard").className = "play-card slot";
+  $("youCard").replaceChildren();
+  $("cpuFront").replaceChildren();
+  $("outcome").textContent = "Dealing…";
+  $("explain").textContent = "";
+  $("proof").classList.add("d-none");
   $("hmac").textContent = "…";
   $("moveCount").textContent = `${moves.length} moves`;
-  renderDeck(true);
+  renderHand(true);
   renderTable($("rulesTable"), moves);
   try {
-    round = await api("/api/rounds", { moves });
+    const started = await api("/api/rounds", { moves });
+    if (no !== roundNo) return;
+    round = started;
     $("hmac").textContent = round.hmac;
-    renderDeck(false);
+    $("outcome").textContent = "Pick a card";
+    $("explain").textContent = "The computer's card is face down.";
+    renderHand(false);
   } catch (e) {
-    showError(e.message);
+    if (no !== roundNo) return;
+    $("outcome").textContent = "";
+    showError(`Couldn't start a round. ${e.message}`, true);
   }
 }
 
-function renderDeck(disabled) {
-  $("deck").replaceChildren(...moves.map((name, i) => {
-    const b = el("button", "btn btn-outline-primary move-btn");
-    b.append(...moveFace(name));
+function renderHand(disabled) {
+  $("hand").classList.toggle("small-cards", moves.length > 9);
+  $("hand").replaceChildren(...moves.map((_, i) => {
+    const b = el("button", "play-card");
+    fillCard(b, i);
     b.disabled = disabled;
     b.onclick = () => play(i);
     return b;
@@ -82,24 +104,31 @@ function renderDeck(disabled) {
 
 async function play(i) {
   if (!round) return;
-  renderDeck(true);
+  const no = roundNo;
+  renderHand(true);
+  let result;
   try {
-    reveal = await api(`/api/rounds/${round.id}/play`, { move: i });
+    result = await api(`/api/rounds/${round.id}/play`, { move: i });
   } catch (e) {
-    await newRound();
-    showError(e.message);
+    if (no !== roundNo) return;
+    if (e.status === 404) return newRound(e.message);
+    renderHand(false);
+    showError(`Your move didn't go through. ${e.message} Pick a card again.`);
     return;
   }
+  if (no !== roundNo) return;
 
-  $("youSlot").replaceChildren(...moveFace(moves[i]));
-  $("cpuSlot").replaceChildren(...moveFace(reveal.computerMove));
-  $("banner").className = "alert d-flex flex-wrap align-items-center justify-content-between gap-2 " +
-    { win: "alert-success", lose: "alert-danger", draw: "alert-warning" }[reveal.outcome];
-  $("outcome").textContent = { win: "Victory!", lose: "Defeat.", draw: "Draw." }[reveal.outcome];
+  reveal = result;
+  showError("");
+  $("youCard").className = "play-card";
+  fillCard($("youCard"), i);
+  fillCard($("cpuFront"), reveal.computerIndex);
+  $("table").className = `revealed ${reveal.outcome}`;
+  $("outcome").textContent = { win: "You win!", lose: "You lose", draw: "Draw" }[reveal.outcome];
   $("explain").textContent = {
     win: `${moves[i]} beats ${reveal.computerMove}.`,
     lose: `${reveal.computerMove} beats ${moves[i]}.`,
-    draw: "Same move."
+    draw: `You both played ${moves[i]}.`
   }[reveal.outcome];
 
   $("keyOut").textContent = reveal.key;
@@ -107,8 +136,7 @@ async function play(i) {
   $("hmacOut").textContent = round.hmac;
   $("verifyResult").replaceChildren();
   $("cliHint").textContent = `printf '%s' '${reveal.computerMove.replace(/'/g, "'\\''")}' | openssl dgst -sha256 -mac HMAC -macopt hexkey:${reveal.key}`;
-  $("pick").classList.add("d-none");
-  $("result").classList.remove("d-none");
+  $("proof").classList.remove("d-none");
 }
 
 async function hmacHex(keyHex, message) {
@@ -131,7 +159,7 @@ $("verifyBtn").onclick = async () => {
   }
 };
 
-$("nextBtn").onclick = newRound;
+$("nextBtn").onclick = $("retryBtn").onclick = () => newRound();
 
 function renderTable(box, list) {
   const n = list.length;

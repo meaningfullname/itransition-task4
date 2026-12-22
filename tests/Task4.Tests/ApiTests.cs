@@ -58,6 +58,18 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
         await Post($"/api/rounds/{id}/play", new { move = 2 }, HttpStatusCode.NotFound);
     }
 
+    [Fact]
+    public async Task Parallel_requests_cannot_replay_a_round()
+    {
+        for (var i = 0; i < 100; i++)
+        {
+            var id = (await Post("/api/rounds", new { moves = Classic })).GetProperty("id").GetString();
+            var plays = await Task.WhenAll(Enumerable.Range(0, 8).Select(n =>
+                Task.Run(() => client.PostAsJsonAsync($"/api/rounds/{id}/play", new { move = n % 3 }))));
+            Assert.Equal(1, plays.Count(r => r.StatusCode == HttpStatusCode.OK));
+        }
+    }
+
     [Theory]
     [InlineData("Rock,Paper")]
     [InlineData("Rock,Paper,Scissors,Fire")]
@@ -85,9 +97,13 @@ public class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<We
     }
 
     [Fact]
+    public async Task Next_name_rejects_null_names() =>
+        await Post("/api/names/next", new { moves = new string?[] { "Rock", null } }, HttpStatusCode.BadRequest);
+
+    [Fact]
     public async Task Serves_the_game_page()
     {
         var html = await client.GetStringAsync("/");
-        Assert.Contains("Choose your move", html);
+        Assert.Contains("Rock Paper Scissors+", html);
     }
 }
