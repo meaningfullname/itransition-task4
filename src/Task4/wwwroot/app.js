@@ -141,7 +141,6 @@ async function play(i) {
   $("moveOut").textContent = reveal.computerMove;
   $("hmacOut").textContent = round.hmac;
   $("verifyResult").replaceChildren();
-  $("cliHint").textContent = `printf '%s' '${reveal.computerMove.replace(/'/g, "'\\''")}' | openssl dgst -sha256 -mac HMAC -macopt hexkey:${reveal.key}`;
   $("proof").classList.remove("d-none");
 }
 
